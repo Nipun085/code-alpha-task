@@ -1,0 +1,553 @@
+Ai Chatbot Concierge
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concierge — FAQ Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12211D;
+    --surface:#182922;
+    --surface-2:#1F352C;
+    --border:#2C4A3F;
+    --text:#EDE7D8;
+    --text-muted:#8FA79B;
+    --accent:#E3A857;
+    --accent-dim:#B98842;
+    --accent-2:#6FBFAE;
+    --danger:#D9695F;
+    --user-bubble:#26463C;
+    --bot-bubble:#1F352C;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:20px;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  .brand-mark{display:flex;align-items:center;gap:14px;}
+  .brand-glyph{
+    width:44px;height:44px;
+    border-radius:10px;
+    background:linear-gradient(155deg, var(--accent), var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces', serif;
+    font-size:20px;
+    color:#12211D;
+    flex-shrink:0;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:30px;
+    margin:0;
+  }
+  .tagline{
+    font-size:13px;
+    color:var(--text-muted);
+    margin-top:2px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .stat-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--text-muted);
+    border:1px solid var(--border);
+    padding:6px 12px;
+    border-radius:100px;
+    white-space:nowrap;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:860px){.layout{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;
+  }
+
+  /* Chat */
+  .chat-panel{display:flex;flex-direction:column;height:600px;}
+  .chat-header{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--text-muted);
+    margin-bottom:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .toggle-label{
+    display:flex;align-items:center;gap:6px;
+    font-family:'IBM Plex Sans', sans-serif;
+    text-transform:none;
+    letter-spacing:normal;
+    font-size:12px;
+    cursor:pointer;
+  }
+  .toggle-label input{accent-color:var(--accent);}
+
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding-right:4px;
+    margin-bottom:12px;
+  }
+  .msg-row{display:flex;flex-direction:column;max-width:80%;}
+  .msg-row.user{align-self:flex-end;align-items:flex-end;}
+  .msg-row.bot{align-self:flex-start;align-items:flex-start;}
+  .bubble{
+    padding:11px 14px;
+    border-radius:14px;
+    font-size:14.5px;
+    line-height:1.5;
+    white-space:pre-wrap;
+  }
+  .msg-row.user .bubble{background:var(--user-bubble);border-bottom-right-radius:4px;}
+  .msg-row.bot .bubble{background:var(--bot-bubble);border:1px solid var(--border);border-bottom-left-radius:4px;}
+  .msg-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-muted);
+    margin-top:4px;
+    padding:0 4px;
+  }
+
+  .match-table{
+    margin-top:6px;
+    padding:8px 10px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    font-size:11.5px;
+    width:100%;
+  }
+  .match-row{display:flex;align-items:center;gap:8px;padding:3px 0;}
+  .match-q{flex:1;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .match-bar-track{width:70px;height:5px;border-radius:3px;background:var(--border);overflow:hidden;flex-shrink:0;}
+  .match-bar-fill{height:100%;background:var(--accent-2);}
+  .match-score{font-family:'IBM Plex Mono', monospace;color:var(--text-muted);width:36px;text-align:right;flex-shrink:0;}
+
+  .composer{display:flex;gap:8px;}
+  .composer input{
+    flex:1;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:12px 14px;
+    border-radius:10px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14.5px;
+    outline:none;
+  }
+  .composer input:focus{border-color:var(--accent-dim);}
+  .send-btn{
+    background:var(--accent);
+    color:#12211D;
+    border:none;
+    font-weight:600;
+    padding:0 22px;
+    border-radius:10px;
+    cursor:pointer;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+  }
+  .send-btn:hover{background:#EEB86B;}
+  .send-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  /* FAQ management */
+  .faq-panel h2{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:18px;
+    margin:0 0 4px;
+  }
+  .faq-sub{font-size:12px;color:var(--text-muted);margin-bottom:14px;}
+
+  .faq-list{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .faq-card{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .faq-q{font-size:13.5px;font-weight:600;margin-bottom:4px;}
+  .faq-a{font-size:12.5px;color:var(--text-muted);line-height:1.45;}
+  .faq-actions{display:flex;gap:8px;margin-top:8px;}
+  .faq-actions button{
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    border-radius:7px;
+    padding:4px 10px;
+    font-size:11px;
+    cursor:pointer;
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .faq-actions button:hover{color:var(--text);border-color:var(--accent-dim);}
+
+  .faq-form{border-top:1px solid var(--border);padding-top:14px;}
+  .faq-form label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--text-muted);
+    margin-bottom:5px;
+  }
+  .faq-form input, .faq-form textarea{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px 11px;
+    border-radius:8px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13px;
+    margin-bottom:10px;
+    resize:vertical;
+    outline:none;
+  }
+  .faq-form input:focus, .faq-form textarea:focus{border-color:var(--accent-dim);}
+  .faq-form textarea{min-height:56px;}
+  .form-row{display:flex;gap:8px;}
+  .add-btn{
+    background:var(--accent-2);
+    color:#12211D;
+    border:none;
+    font-weight:600;
+    padding:9px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .add-btn:hover{opacity:0.9;}
+  .cancel-btn{
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    padding:9px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+  }
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand-mark">
+      <div class="brand-glyph">?</div>
+      <div>
+        <h1>Concierge</h1>
+        <div class="tagline">ask anything on file — matched by cosine similarity</div>
+      </div>
+    </div>
+    <div class="stat-pill" id="faqCountPill">0 questions on file</div>
+  </header>
+
+  <div class="layout">
+
+    <div class="panel chat-panel">
+      <div class="chat-header">
+        <span>Chat</span>
+        <label class="toggle-label">
+          <input type="checkbox" id="debugToggle">
+          show match scores
+        </label>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="composer">
+        <input type="text" id="chatInput" placeholder="Ask a question…" autocomplete="off">
+        <button class="send-btn" id="sendBtn">Send</button>
+      </div>
+    </div>
+
+    <div class="panel faq-panel">
+      <h2>Knowledge base</h2>
+      <div class="faq-sub">Edit these and the bot's answers update instantly.</div>
+      <div class="faq-list" id="faqList"></div>
+
+      <div class="faq-form">
+        <label>Question</label>
+        <input type="text" id="newQuestion" placeholder="e.g. How do I reset my password?">
+        <label>Answer</label>
+        <textarea id="newAnswer" placeholder="The answer the bot should give…"></textarea>
+        <div class="form-row">
+          <button class="add-btn" id="saveFaqBtn">Add question</button>
+          <button class="cancel-btn hidden" id="cancelEditBtn">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- Default knowledge base ----------
+  const DEFAULT_FAQS = [
+    {q:"What does this internship offer?", a:"It offers real-world, hands-on experience in AI model development, machine learning workflows, and real-time data processing, with mentorship along the way."},
+    {q:"What perks do interns receive?", a:"An internship offer letter, a QR-verified completion certificate, a unique ID certificate, a letter of recommendation based on performance, placement support, and resume-building support."},
+    {q:"How many tasks do I need to complete?", a:"You need to complete at least 2 or 3 out of the 4 listed tasks in your domain to be eligible for the completion certificate."},
+    {q:"Where do I submit my project code?", a:"Upload your complete source code to GitHub in a repository named CodeAlpha_ProjectName."},
+    {q:"What should I post on LinkedIn?", a:"Share your internship status tagging @CodeAlpha, and post a short video explaining your project along with the GitHub repo link."},
+    {q:"How do I submit my completed task?", a:"Submit it using the submission form, which will be shared in your respective WhatsApp group. Follow the instructions in the form carefully."},
+    {q:"What happens if I only complete one task?", a:"Submitting only one task is considered incomplete, and a certificate will not be issued in that case."},
+    {q:"What tools are suggested for the language translation task?", a:"A user interface for entering text and picking source/target languages, plus a translation API to process the input and return translated text."},
+    {q:"What is task 2 about?", a:"Building a chatbot that answers FAQs by preprocessing questions and matching the user's query to the most similar stored question using techniques like cosine similarity."},
+    {q:"Is a chat UI required for the FAQ chatbot?", a:"A simple chat UI is listed as optional, but recommended for a better user interaction experience."}
+  ];
+
+  const STORAGE_KEY = 'concierge_faqs_v1';
+  let faqs = loadFaqs();
+  let editingIndex = null;
+  let model = null; // TF-IDF model, rebuilt whenever faqs change
+
+  function loadFaqs(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch(e){}
+    return DEFAULT_FAQS.slice();
+  }
+  function saveFaqs(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(faqs)); } catch(e){}
+  }
+
+  // ---------- NLP preprocessing (tokenize, lowercase, stopword removal) ----------
+  const STOPWORDS = new Set(("a an the is are was were be been being do does did "+
+    "have has had having i you he she it we they me him her us them my your his its our their "+
+    "this that these those to of in on at for with as by from about into over after before "+
+    "so if then than or and but not no nor can could will would shall should may might must "+
+    "what which who whom when where why how there here up down out off again further just "+
+    "am ok okay please thanks thank very really").split(' '));
+
+  function tokenize(text){
+    return (text.toLowerCase().match(/[a-z0-9]+/g) || [])
+      .filter(tok => tok.length > 1 && !STOPWORDS.has(tok));
+  }
+
+  // ---------- TF-IDF + cosine similarity ----------
+  function buildModel(items){
+    const docsTokens = items.map(f => tokenize(f.q));
+    const vocab = {};
+    docsTokens.forEach(tokens => {
+      new Set(tokens).forEach(tok => { vocab[tok] = (vocab[tok] || 0) + 1; });
+    });
+    const N = items.length || 1;
+    const idf = {};
+    Object.keys(vocab).forEach(tok => {
+      idf[tok] = Math.log((N + 1) / (vocab[tok] + 1)) + 1;
+    });
+
+    function vectorize(tokens){
+      const tf = {};
+      tokens.forEach(tok => { tf[tok] = (tf[tok] || 0) + 1; });
+      const vec = {};
+      Object.keys(tf).forEach(tok => {
+        const weight = idf[tok] !== undefined ? idf[tok] : Math.log(N + 1) + 1;
+        vec[tok] = (tf[tok] / tokens.length) * weight;
+      });
+      return vec;
+    }
+
+    const docVectors = docsTokens.map(vectorize);
+    return { idf, vectorize, docVectors };
+  }
+
+  function cosineSim(vecA, vecB){
+    let dot = 0, normA = 0, normB = 0;
+    for (const k in vecA) { normA += vecA[k] * vecA[k]; if (vecB[k]) dot += vecA[k] * vecB[k]; }
+    for (const k in vecB) { normB += vecB[k] * vecB[k]; }
+    if (normA === 0 || normB === 0) return 0;
+    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  }
+
+  function rebuildModel(){
+    model = buildModel(faqs);
+  }
+
+  function matchQuery(query){
+    const tokens = tokenize(query);
+    const qVec = model.vectorize(tokens);
+    const scored = faqs.map((f, i) => ({
+      index: i,
+      q: f.q,
+      a: f.a,
+      score: cosineSim(qVec, model.docVectors[i])
+    }));
+    scored.sort((a, b) => b.score - a.score);
+    return scored;
+  }
+
+  const CONFIDENCE_THRESHOLD = 0.12;
+
+  // ---------- UI: FAQ list ----------
+  const faqListEl = document.getElementById('faqList');
+  const faqCountPill = document.getElementById('faqCountPill');
+  const newQuestion = document.getElementById('newQuestion');
+  const newAnswer = document.getElementById('newAnswer');
+  const saveFaqBtn = document.getElementById('saveFaqBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+  function renderFaqList(){
+    faqListEl.innerHTML = '';
+    faqs.forEach((f, i) => {
+      const card = document.createElement('div');
+      card.className = 'faq-card';
+      card.innerHTML = `
+        <div class="faq-q">${escapeHtml(f.q)}</div>
+        <div class="faq-a">${escapeHtml(f.a)}</div>
+        <div class="faq-actions">
+          <button data-action="edit" data-i="${i}">edit</button>
+          <button data-action="delete" data-i="${i}">delete</button>
+        </div>`;
+      faqListEl.appendChild(card);
+    });
+    faqCountPill.textContent = faqs.length + ' question' + (faqs.length === 1 ? '' : 's') + ' on file';
+  }
+
+  faqListEl.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    if (btn.dataset.action === 'delete') {
+      faqs.splice(i, 1);
+      saveFaqs(); rebuildModel(); renderFaqList();
+    } else if (btn.dataset.action === 'edit') {
+      editingIndex = i;
+      newQuestion.value = faqs[i].q;
+      newAnswer.value = faqs[i].a;
+      saveFaqBtn.textContent = 'Save changes';
+      cancelEditBtn.classList.remove('hidden');
+      newQuestion.focus();
+    }
+  });
+
+  cancelEditBtn.addEventListener('click', () => resetForm());
+
+  function resetForm(){
+    editingIndex = null;
+    newQuestion.value = '';
+    newAnswer.value = '';
+    saveFaqBtn.textContent = 'Add question';
+    cancelEditBtn.classList.add('hidden');
+  }
+
+  saveFaqBtn.addEventListener('click', () => {
+    const q = newQuestion.value.trim();
+    const a = newAnswer.value.trim();
+    if (!q || !a) return;
+    if (editingIndex !== null) {
+      faqs[editingIndex] = { q, a };
+    } else {
+      faqs.push({ q, a });
+    }
+    saveFaqs(); rebuildModel(); renderFaqList(); resetForm();
+  });
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  // ---------- UI: Chat ----------
+  const messagesEl = document.getElementById('messages');
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const debugToggle = document.getElementById('debugToggle');
+
+  function addMessage(role, text, matches){
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + role;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+
+    if (role === 'bot' && matches && debugToggle.checked) {
+      const table = document.createElement('div');
+      table.className = 'match-table';
+      matches.slice(0, 3).forEach(m => {
+        const pct = Math.max(0, Math.min(100, Math.round(m.score * 100)));
+        const r = document.createElement('div');
+        r.className = 'match-row';
+        r.innerHTML = `
+          <span class="match-q">${escapeHtml(m.q)}</span>
+          <span class="match-bar-track"><span class="match-bar-fill" style="width:${pct}%;"></span></span>
+          <span class="match-score">${pct}%</span>`;
+        table.appendChild(r);
+      });
+      row.appendChild(table);
+    }
+
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function handleSend(){
+    const text = chatInput.value.trim();
+    if (!text) return;
+    addMessage('user', text);
+    chatInput.value = '';
+
+    if (!faqs.length) {
+      addMessage('bot', "There's nothing in the knowledge base yet — add a question on the right.");
+      return;
+    }
+
+    const matches = matchQuery(text);
+    const best = matches[0];
+    if (!best || best.score < CONFIDENCE_THRESHOLD) {
+      addMessage('bot', "I don't have a confident answer for that yet. Try rephrasing, or check the questions listed on the right.", matches);
+    } else {
+      addMessage('bot', best.a, matches);
+    }
+  }
+
+  sendBtn.addEventListener('click', handleSend);
+  chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+
+  // ---------- Init ----------
+  rebuildModel();
+  renderFaqList();
+  addMessage('bot', "Hi! I can answer questions from the knowledge base on the right — ask me anything about the internship.");
+})();
+</script>
+</body>
+</html>
